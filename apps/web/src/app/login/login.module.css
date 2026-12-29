@@ -1,0 +1,95 @@
+.pagina {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  padding: 40px 5.7vw;
+  box-sizing: border-box;
+  background-color: #0a2040;
+  background-size: cover;
+    background-position: 78% center;
+  background-repeat: no-repeat;
+  color: #fff;
+}
+.pagina * { box-sizing: border-box; }
+.pagina button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+
+.info { align-self: flex-start; padding-top: calc(11.5vh - 40px); }
+.marca { display: flex; align-items: center; gap: 18px; font-size: 38px; font-weight: 700; }
+.marca img { height: 52px; width: auto; }
+.etiqueta { margin: 48px 0 18px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.info h1 { margin: 0 0 56px; font-size: 32px; line-height: 42px; font-weight: 700; }
+.info ul { display: grid; gap: 40px; margin: 0; padding: 0; list-style: none; }
+.info li { display: flex; align-items: center; gap: 12px; }
+.icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 40px;
+  border-radius: 10px;
+  background: #1f3f6b;
+  color: #dce6f7;
+}
+.info li strong { display: block; font-size: 19px; font-weight: 600; line-height: 24px; }
+.info li p { margin: 0; font-size: 16px; line-height: 24px; color: #c3cfe2; }
+
+.tarjeta {
+  flex: none;
+  width: 420px;
+  max-width: 100%;
+  padding: 32px 36px;
+  border-radius: 16px;
+  background: #fff;
+  color: #14274a;
+  box-shadow: 6px 6px 0 #0c2646;
+}
+.tarjeta h2 { margin: 0; font-size: 29px; line-height: 34px; font-weight: 700; }
+.sub { margin: 10px 0 32px; font-size: 14px; color: #6b7690; }
+.tarjeta label { display: block; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
+.tarjeta input:not([type="checkbox"]) {
+  width: 100%;
+  height: 52px;
+  margin-bottom: 30px;
+  padding: 0 16px;
+  border: 1px solid #d5dbe6;
+  border-radius: 6px;
+  background: #fff;
+  color: #14274a;
+  font-size: 14px;
+}
+.tarjeta input::placeholder { color: #98a2b5; }
+.tarjeta input:focus-visible { outline: 2px solid #3d4eff; outline-offset: 1px; }
+.clave { position: relative; }
+.tarjeta .clave input { margin-bottom: 18px; padding-right: 48px; }
+.clave button { position: absolute; top: 0; right: 16px; height: 52px; color: #6b7690; }
+.tarjeta .olvido { display: block; margin: 0 0 26px auto; font-size: 12px; font-weight: 600; color: #3d3fe0; }
+.tarjeta .ingresar {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  border-radius: 6px;
+  background: #3d4eff;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tarjeta .ingresar:hover { background: #2f3fe6; }
+.ingresar svg { position: absolute; top: 16px; right: 18px; }
+.tarjeta .recordar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 32px;
+  font-weight: 400;
+  color: #6b7690;
+}
+.recordar input { width: 18px; height: 18px; margin: 0; }
+.ayuda { padding-top: 20px; border-top: 1px solid #e3e7ee; text-align: center; font-size: 12px; color: #6b7690; }
+.ayuda button { display: block; margin: 8px auto 0; font-weight: 600; color: #3d3fe0; }
+
+@media (max-width: 960px) {
+  .pagina { flex-direction: column; justify-content: center; padding: 32px 20px; }
+  .info { align-self: center; padding-top: 0; }
+}
