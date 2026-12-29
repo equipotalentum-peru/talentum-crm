@@ -3,5 +3,10 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  msgpackr-extract: true
   sharp: false
   unrs-resolver: false
+
+catalogs:
+  prisma:
+    prisma: 7.10.0
