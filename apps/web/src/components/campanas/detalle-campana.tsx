@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FileText, Info, Layers } from "lucide-react";
+import { fechaHoy, type DocumentoAdjunto } from "./archivos";
 import type { Campana } from "./datos";
 import InformacionCampana from "./informacion-campana";
 import TablaDocumentos from "./tabla-documentos";
@@ -21,6 +22,22 @@ export default function DetalleCampana({
   razonSocial: string;
 }) {
   const [activa, setActiva] = useState("puestos");
+  const [documentos, setDocumentos] = useState<DocumentoAdjunto[]>(campana.documentos);
+
+  // TODO: enviar el archivo a la API; por ahora solo vive en esta pantalla
+  const agregarDocumento = (archivo: File, tipo: string) =>
+    setDocumentos((previos) => [
+      ...previos,
+      {
+        id: crypto.randomUUID(),
+        nombre: archivo.name,
+        tipo,
+        fecha: fechaHoy(),
+        estado: "Vigente",
+        registradoPor: "Administrador",
+        archivo,
+      },
+    ]);
 
   return (
     <>
@@ -52,7 +69,7 @@ export default function DetalleCampana({
 
       {activa === "puestos" && <TablaPuestos puestos={campana.puestos} />}
       {activa === "documentos" && (
-        <TablaDocumentos documentos={campana.documentos} />
+        <TablaDocumentos documentos={documentos} onSubir={agregarDocumento} />
       )}
       {activa === "detalles" && (
         <InformacionCampana campana={campana} razonSocial={razonSocial} />

@@ -8,7 +8,9 @@ import {
   FileText,
   Plus,
 } from "lucide-react";
-import { normalizar, type Documento } from "./datos";
+import { abrirArchivo, type DocumentoAdjunto } from "./archivos";
+import { normalizar } from "./datos";
+import ModalDocumento from "./modal-documento";
 import { Buscador, EstadoBadge, Filtro, Paginacion } from "./ui";
 
 const POR_PAGINA = 10;
@@ -22,12 +24,8 @@ const columnas = [
   "Acciones",
 ];
 
-// TODO: conectar cada acción con su pantalla
-const acciones = [
-  { texto: "Ver", Icono: Eye },
-  { texto: "Descargar", Icono: Download },
-  { texto: "Más opciones de", Icono: EllipsisVertical },
-];
+const estiloAccion =
+  "flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#4a35e8] transition-colors hover:bg-[#ebecff]";
 
 export function IconoArchivo({ nombre }: { nombre: string }) {
   const extension = nombre.split(".").pop()?.toUpperCase() ?? "";
@@ -46,13 +44,16 @@ export function IconoArchivo({ nombre }: { nombre: string }) {
 
 export default function TablaDocumentos({
   documentos,
+  onSubir,
 }: {
-  documentos: Documento[];
+  documentos: DocumentoAdjunto[];
+  onSubir: (archivo: File, tipo: string) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const [tipo, setTipo] = useState("");
   const [estado, setEstado] = useState("");
   const [pagina, setPagina] = useState(1);
+  const [modalAbierto, setModalAbierto] = useState(false);
 
   const texto = normalizar(busqueda.trim());
   const filtrados = documentos.filter(
@@ -89,9 +90,9 @@ export default function TablaDocumentos({
           </div>
         </div>
 
-        {/* TODO: abrir la carga de documentos */}
         <button
           type="button"
+          onClick={() => setModalAbierto(true)}
           className="flex h-13 cursor-pointer items-center gap-3 rounded-xl bg-gradient-to-r from-[#5a35ee] to-[#4326e0] px-5 text-white transition-opacity hover:opacity-90"
         >
           <Plus size={22} aria-hidden />
@@ -146,16 +147,30 @@ export default function TablaDocumentos({
                 <td className="text-center">{documento.registradoPor}</td>
                 <td>
                   <div className="flex items-center justify-center gap-1">
-                    {acciones.map(({ texto: accion, Icono }) => (
-                      <button
-                        key={accion}
-                        type="button"
-                        aria-label={`${accion} ${documento.nombre}`}
-                        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#4a35e8] transition-colors hover:bg-[#ebecff]"
-                      >
-                        <Icono size={20} strokeWidth={1.75} />
-                      </button>
-                    ))}
+                    {/* TODO: abrir desde la API los que no se subieron aquí */}
+                    <button
+                      type="button"
+                      aria-label={`Ver ${documento.nombre}`}
+                      onClick={() => documento.archivo && abrirArchivo(documento.archivo, false)}
+                      className={estiloAccion}
+                    >
+                      <Eye size={20} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Descargar ${documento.nombre}`}
+                      onClick={() => documento.archivo && abrirArchivo(documento.archivo, true)}
+                      className={estiloAccion}
+                    >
+                      <Download size={20} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Más opciones de ${documento.nombre}`}
+                      className={estiloAccion}
+                    >
+                      <EllipsisVertical size={20} strokeWidth={1.75} />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -180,6 +195,11 @@ export default function TablaDocumentos({
 
         <Paginacion pagina={pagina} total={totalPaginas} onChange={setPagina} />
       </div>
+
+      {modalAbierto && (
+        <ModalDocumento onCerrar={() => setModalAbierto(false)} onSubir={onSubir} />
+      )}
     </section>
   );
 }
+
