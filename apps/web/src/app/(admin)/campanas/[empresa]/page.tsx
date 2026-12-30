@@ -1,11 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, House } from "lucide-react";
 import { empresas } from "@/components/campanas/datos";
 import ListaCampanas from "@/components/campanas/lista-campanas";
-import { Encabezado, EstadoBadge, LogoEmpresa } from "@/components/campanas/ui";
+import { Encabezado, EstadoBadge, LogoEmpresa, Migas } from "@/components/campanas/ui";
 
 type Props = { params: Promise<{ empresa: string }> };
 
@@ -26,22 +24,10 @@ async function Contenido({ params }: Props) {
 
   return (
     <>
-      <nav
-        aria-label="Ruta de navegación"
-        className="flex items-center gap-3 px-1 text-[15px] text-[#2c3c8f]"
-      >
-        <Link href="/dashboard" aria-label="Inicio" className="hover:text-[#4545f5]">
-          <House size={20} />
-        </Link>
-        <ChevronRight size={18} aria-hidden />
-        <Link href="/campanas" className="font-medium hover:text-[#4545f5]">
-          Empresas
-        </Link>
-        <span aria-hidden>/</span>
-        <span aria-current="page" className="font-bold text-[#14274a]">
-          {empresa.marca}
-        </span>
-      </nav>
+      <Migas
+        enlaces={[{ texto: "Empresas", href: "/campanas" }]}
+        actual={empresa.marca}
+      />
 
       <section className="flex flex-wrap items-center gap-y-4 rounded-2xl bg-white px-5 py-6 shadow-[0_4px_30px_rgba(69,69,245,0.07)] lg:px-7">
         <div className="w-[200px] pr-6">
@@ -84,3 +70,4 @@ export default function CampanasEmpresaPage({ params }: Props) {
     </div>
   );
 }
+
