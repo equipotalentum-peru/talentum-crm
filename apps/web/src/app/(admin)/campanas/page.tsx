@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Building2, Megaphone } from "lucide-react";
 import { empresas, normalizar, type Empresa } from "@/components/campanas/datos";
+import { useCampanas } from "@/components/campanas/eliminadas";
 import {
   Buscador,
   Encabezado,
@@ -16,7 +17,7 @@ const estados = [...new Set(empresas.map((e) => e.estado))];
 const sectores = [...new Set(empresas.map((e) => e.sector))];
 
 function TarjetaEmpresa({ empresa }: { empresa: Empresa }) {
-  const total = empresa.campanas.length;
+  const total = useCampanas(empresa).length;
 
   return (
     <article className="rounded-2xl border border-[#eceefb] bg-white p-3 shadow-[0_2px_14px_rgba(69,69,245,0.09)]">

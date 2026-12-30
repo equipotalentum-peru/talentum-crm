@@ -24,7 +24,22 @@ export default function DetalleCampana({
   const [activa, setActiva] = useState("puestos");
   const [documentos, setDocumentos] = useState<DocumentoAdjunto[]>(campana.documentos);
 
-  // TODO: enviar el archivo a la API; por ahora solo vive en esta pantalla
+  const [puestos, setPuestos] = useState(campana.puestos);
+
+  // TODO: enviar estos cambios a la API; por ahora solo viven en esta pantalla
+  const alternarPuesto = (id: string) =>
+    setPuestos((previos) =>
+      previos.map((p) =>
+        p.id === id ? { ...p, estado: p.estado === "Activo" ? "Inactivo" : "Activo" } : p,
+      ),
+    );
+
+  const eliminarPuesto = (id: string) =>
+    setPuestos((previos) => previos.filter((p) => p.id !== id));
+
+  const eliminarDocumento = (id: string) =>
+    setDocumentos((previos) => previos.filter((d) => d.id !== id));
+
   const agregarDocumento = (archivo: File, tipo: string) =>
     setDocumentos((previos) => [
       ...previos,
@@ -67,9 +82,19 @@ export default function DetalleCampana({
         ))}
       </div>
 
-      {activa === "puestos" && <TablaPuestos puestos={campana.puestos} />}
+      {activa === "puestos" && (
+        <TablaPuestos
+          puestos={puestos}
+          onAlternar={alternarPuesto}
+          onEliminar={eliminarPuesto}
+        />
+      )}
       {activa === "documentos" && (
-        <TablaDocumentos documentos={documentos} onSubir={agregarDocumento} />
+        <TablaDocumentos
+          documentos={documentos}
+          onSubir={agregarDocumento}
+          onEliminar={eliminarDocumento}
+        />
       )}
       {activa === "detalles" && (
         <InformacionCampana campana={campana} razonSocial={razonSocial} />
@@ -77,4 +102,6 @@ export default function DetalleCampana({
     </>
   );
 }
+
+
 

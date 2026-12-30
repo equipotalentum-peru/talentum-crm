@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import BotonEliminarCampana from "@/components/campanas/boton-eliminar-campana";
 import { empresas } from "@/components/campanas/datos";
 import DetalleCampana from "@/components/campanas/detalle-campana";
 import { Encabezado, EstadoBadge, LogoEmpresa, Migas } from "@/components/campanas/ui";
@@ -55,6 +56,11 @@ async function Contenido({ params }: Props) {
             <EstadoBadge estado={campana.estado} />
           </div>
         </div>
+        <BotonEliminarCampana
+          empresa={empresa.slug}
+          campana={campana.slug}
+          nombre={campana.nombre}
+        />
       </section>
 
       <DetalleCampana campana={campana} razonSocial={empresa.razonSocial} />
