@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-
+import { ContactModal, DocumentModal, type ContactDraft, } from "@/components/empresas/empresa-modals";
+import { useToast } from "@/components/providers/toast-provider";
 import {
   Building2,
   Check,
@@ -27,7 +28,7 @@ import {
    TIPOS
 ========================================================= */
 
-type CompanyStatus = "Prospecto" | "Activa" | "Pausada" | "Inactiva";
+type CompanyStatus = "Prospecto" | "Activa";
 
 type Contact = {
   id: number;
@@ -47,44 +48,50 @@ type CompanyDocument = {
   url: string;
 };
 
-type ContactDraft = Omit<Contact, "id">;
-
 /* =========================================================
    ESTILOS
 ========================================================= */
 
-const inputClass =
-  "h-[38px] w-full min-w-0 rounded-md border border-[#dfe3ec] bg-white px-3 text-[12px] font-medium text-[#283750] outline-none transition placeholder:text-[#a0a9b7] focus:border-[#5141e5] focus:ring-2 focus:ring-[#5141e5]/10";
-
-const labelClass =
-  "mb-1.5 block text-[12px] font-semibold tracking-[-0.015em] text-[#24334e]";
-
-const cardClass =
-  "rounded-xl border border-[#e5e8f0] bg-white p-3 shadow-sm sm:p-4";
-
-const sectionBarClass =
-  "flex min-h-[36px] items-center gap-2 rounded-md bg-[#eeedff] px-3 py-1.5";
+const inputClass = "h-[38px] w-full min-w-0 rounded-md border border-[#dfe3ec] bg-white px-3 text-[12px] font-medium text-[#283750] outline-none transition placeholder:text-[#a0a9b7] focus:border-[#5141e5] focus:ring-2 focus:ring-[#5141e5]/10";
+const labelClass = "mb-1.5 block text-[12px] font-semibold tracking-[-0.015em] text-[#24334e]";
+const cardClass = "rounded-xl border border-[#e5e8f0] bg-white p-3 shadow-sm sm:p-4";
+const sectionBarClass = "flex min-h-[36px] items-center gap-2 rounded-md bg-[#eeedff] px-3 py-1.5";
 
 /* =========================================================
    COMPONENTES AUXILIARES
 ========================================================= */
 
 function Field({
+  id,
   label,
   required = false,
+  error,
   children,
 }: {
+  id?: string;
   label: string;
   required?: boolean;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-w-0">
+    <div id={id} className="min-w-0">
       <label className={labelClass}>
         {label}
         {required && <span className="ml-1 text-[#dc5262]">*</span>}
       </label>
+
       {children}
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#dc3545]"
+        >
+          <AlertCircle size={12} />
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -94,23 +101,32 @@ function SelectField({
   onChange,
   options,
   placeholder = "Seleccionar",
+  invalid = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: string[];
   placeholder?: string;
+  invalid?: boolean;
 }) {
   return (
     <div className="relative">
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`${inputClass} appearance-none pr-9`}
+        aria-invalid={invalid}
+        className={`h-[38px] w-full min-w-0 appearance-none rounded-md border bg-white px-3 pr-9 text-[12px] font-medium text-[#283750] outline-none transition ${
+          invalid
+            ? "border-[#dc3545] bg-[#fffafa] focus:border-[#dc3545] focus:ring-2 focus:ring-[#dc3545]/10"
+            : "border-[#dfe3ec] focus:border-[#5141e5] focus:ring-2 focus:ring-[#5141e5]/10"
+        }`}
       >
+        <option value="">{placeholder}</option>
+
         {options.map((option, index) => (
-            <option key={`${option}-${index}`} value={option}>
-                {option}
-            </option>
+          <option key={`${option}-${index}`} value={option}>
+            {option}
+          </option>
         ))}
       </select>
 
@@ -199,376 +215,6 @@ function SectionLink({
 /* =========================================================
    MODAL DE CONTACTO
 ========================================================= */
-
-function ContactModal({
-  initialData,
-  onClose,
-  onSave,
-}: {
-  initialData: ContactDraft;
-  onClose: () => void;
-  onSave: (data: ContactDraft) => void;
-}) {
-  const [draft, setDraft] = useState(initialData);
-  const isEditing = Boolean(initialData.name.trim());
-
-  const update = (key: keyof ContactDraft, value: string | boolean) => {
-    setDraft((previous) => ({ ...previous, [key]: value }));
-  };
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0d1b31]/45 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-[680px] overflow-hidden rounded-2xl border border-[#e7e9f0] bg-white shadow-2xl">
-
-        {/* Encabezado */}
-        <div className="flex items-start justify-between border-b border-[#e8eaf0] px-7 py-5">
-          <div>
-            <h3 className="font-[var(--font-display)] text-[24px] font-bold tracking-[-0.04em] text-[#172b4c]">
-              {isEditing ? "Editar contacto" : "Agregar contacto"}
-            </h3>
-
-            <p className="mt-1 text-[14px] font-medium text-[#8791a0]">
-              {isEditing
-                ? "Actualiza los datos de contacto de la empresa."
-                : "Registra a una persona de contacto para la empresa."}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f5f6fa] text-[#788398] transition hover:bg-[#e9eaf1]"
-          >
-            <X size={21} />
-          </button>
-        </div>
-
-        {/* Formulario */}
-        <div className="grid grid-cols-2 gap-x-5 gap-y-4 px-7 py-5 max-sm:grid-cols-1">
-
-          <Field label="Nombre completo" required>
-            <input
-              autoFocus
-              className="h-[49px] w-full rounded-lg border border-[#dfe3e8] bg-white px-3 text-[13px] font-medium text-[#263750] outline-none transition placeholder:text-[#9aa3b1] focus:border-[#5743e8] focus:ring-2 focus:ring-[#5743e8]/10"
-              value={draft.name}
-              onChange={(e) => update("name", e.target.value)}
-              placeholder="Ej. María Torres"
-            />
-          </Field>
-
-          <Field label="Cargo">
-            <input
-              className="h-[49px] w-full rounded-lg border border-[#dfe3e8] bg-white px-3 text-[13px] font-medium text-[#263750] outline-none transition placeholder:text-[#9aa3b1] focus:border-[#5743e8] focus:ring-2 focus:ring-[#5743e8]/10"
-              value={draft.role}
-              onChange={(e) => update("role", e.target.value)}
-              placeholder="Ej. Gerente de Operaciones"
-            />
-          </Field>
-
-          <Field label="Correo electrónico">
-            <input
-              type="email"
-              className="h-[49px] w-full rounded-lg border border-[#dfe3e8] bg-white px-3 text-[13px] font-medium text-[#263750] outline-none transition placeholder:text-[#9aa3b1] focus:border-[#5743e8] focus:ring-2 focus:ring-[#5743e8]/10"
-              value={draft.email}
-              onChange={(e) => update("email", e.target.value)}
-              placeholder="nombre@empresa.com"
-            />
-          </Field>
-
-          <Field label="Teléfono">
-            <input
-              type="tel"
-              className="h-[49px] w-full rounded-lg border border-[#dfe3e8] bg-white px-3 text-[13px] font-medium text-[#263750] outline-none transition placeholder:text-[#9aa3b1] focus:border-[#5743e8] focus:ring-2 focus:ring-[#5743e8]/10"
-              value={draft.phone}
-              onChange={(e) => update("phone", e.target.value)}
-              placeholder="Ej. 987 654 321"
-            />
-          </Field>
-
-          {/* Contacto principal */}
-          <label className="col-span-2 flex cursor-pointer items-start gap-3 rounded-lg border border-[#e3e7ef] bg-[#f7f8fc] p-4 transition hover:bg-[#f1f2fa] max-sm:col-span-1">
-            <input
-              type="checkbox"
-              checked={draft.primary}
-              onChange={(e) => update("primary", e.target.checked)}
-              className="mt-0.5 h-[21px] w-[21px] shrink-0 cursor-pointer rounded accent-[#5743e8]"
-            />
-
-            <span className="min-w-0">
-              <span className="block text-[14px] font-bold text-[#21344f]">
-                Contacto principal
-              </span>
-
-              <span className="mt-0.5 block text-[13px] font-medium leading-relaxed text-[#8791a0]">
-                Al seleccionarlo, este contacto aparecerá como principal en la lista.
-              </span>
-            </span>
-          </label>
-        </div>
-
-        {/* Pie */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8eaf0] px-7 py-4">
-          <p className="text-[13px] font-medium text-[#8993a2]">
-            {isEditing ? "* Campo obligatorio" : ""}
-          </p>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-[46px] rounded-lg border border-[#d9dee8] bg-white px-5 text-[13px] font-bold text-[#263750] transition hover:bg-[#f6f7fb]"
-            >
-              Cancelar
-            </button>
-
-            <button
-              type="button"
-              disabled={!draft.name.trim()}
-              onClick={() => onSave(draft)}
-              className="h-[46px] rounded-lg bg-gradient-to-r from-[#6548ed] to-[#4d35dc] px-5 text-[13px] font-bold text-white shadow-sm transition hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isEditing ? "Guardar cambios" : "Agregar contacto"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DocumentModal({
-  onClose,
-  onUpload,
-}: {
-  onClose: () => void;
-  onUpload: (files: File[], type: string) => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  const [documentType, setDocumentType] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [dragging, setDragging] = useState(false);
-
-  function addFiles(selectedFiles: FileList | File[]) {
-    const incoming = Array.from(selectedFiles);
-
-    setFiles((previous) => {
-      const combined = [...previous];
-
-      incoming.forEach((file) => {
-        const exists = combined.some(
-          (item) =>
-            item.name === file.name &&
-            item.size === file.size &&
-            item.lastModified === file.lastModified,
-        );
-
-        if (!exists) combined.push(file);
-      });
-
-      return combined;
-    });
-  }
-
-  function removeFile(index: number) {
-    setFiles((previous) =>
-      previous.filter((_, fileIndex) => fileIndex !== index),
-    );
-  }
-
-  function formatSize(size: number) {
-    return size >= 1024 * 1024
-      ? `${(size / (1024 * 1024)).toFixed(1)} MB`
-      : `${(size / 1024).toFixed(0)} KB`;
-  }
-
-  function fileExtension(name: string) {
-    return name.split(".").pop()?.toUpperCase() || "ARCHIVO";
-  }
-
-  function handleSubmit() {
-    if (!documentType || files.length === 0) return;
-
-    onUpload(files, documentType);
-    onClose();
-  }
-
-  return (
-    <div
-      className="fixed inset-0 z-[110] flex items-center justify-center bg-[#0d1b31]/45 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-[680px] overflow-hidden rounded-2xl border border-[#e7e9f0] bg-white shadow-2xl">
-
-        {/* Encabezado */}
-        <div className="flex items-start justify-between border-b border-[#e8eaf0] px-7 py-5">
-          <div>
-            <h3 className="font-[var(--font-display)] text-[24px] font-bold tracking-[-0.04em] text-[#172b4c]">
-              Subir documento
-            </h3>
-
-            <p className="mt-1 text-[14px] font-medium text-[#8791a0]">
-              Adjunta un documento comercial a la empresa.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar"
-            className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f5f6fa] text-[#788398] transition hover:bg-[#e9eaf1]"
-          >
-            <X size={21} />
-          </button>
-        </div>
-
-        {/* Contenido */}
-        <div className="space-y-5 px-7 py-5">
-
-          {/* Tipo */}
-          <Field label="Tipo de documento" required>
-            <SelectField
-              value={documentType}
-              onChange={setDocumentType}
-              placeholder="Seleccionar tipo de documento"
-              options={[
-                "Contrato",
-                "Ficha comercial",
-                "Orden de compra",
-                "Otros documentos",
-              ]}
-            />
-          </Field>
-
-          {/* Archivo */}
-          <div>
-            <span className={labelClass}>
-              Archivo <span className="ml-1 text-[#dc5262]">*</span>
-            </span>
-
-            <input
-              ref={inputRef}
-              type="file"
-              multiple
-              accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"
-              className="hidden"
-              onChange={(event) => {
-                if (event.target.files) {
-                  addFiles(event.target.files);
-                }
-
-                event.target.value = "";
-              }}
-            />
-
-            {/* Zona de arrastre */}
-            <div
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={(event) => {
-                event.preventDefault();
-                setDragging(false);
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                addFiles(event.dataTransfer.files);
-              }}
-              onClick={() => inputRef.current?.click()}
-              className={`flex min-h-[135px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed transition ${
-                dragging
-                  ? "border-[#5743e8] bg-[#efedff]"
-                  : "border-[#bcb9ed] bg-[#fafaff] hover:border-[#5743e8] hover:bg-[#f5f4ff]"
-              }`}
-            >
-              <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-[#eeedff] text-[#5145e7]">
-                <Upload size={22} />
-              </div>
-
-              <p className="text-[14px] font-bold text-[#263750]">
-                Arrastra el archivo aquí
-              </p>
-
-              <p className="mt-0.5 text-[14px] font-bold text-[#5145e7]">
-                o selecciona un archivo
-              </p>
-            </div>
-          </div>
-
-          {/* Archivos seleccionados */}
-          {files.length > 0 && (
-            <div className="space-y-2">
-              {files.map((file, index) => (
-                <div
-                  key={`${file.name}-${file.lastModified}-${index}`}
-                  className="flex min-w-0 items-center gap-3 rounded-lg border border-[#e3e7ef] bg-white p-3"
-                >
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#f0efff] text-[#5743e8]">
-                    <FileText size={20} />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12px] font-bold text-[#263750]">
-                      {file.name}
-                    </p>
-
-                    <p className="mt-0.5 text-[11px] font-medium text-[#8993a2]">
-                      {fileExtension(file.name)} · {formatSize(file.size)}
-                    </p>
-                  </div>
-
-                  <span className="shrink-0 rounded-md bg-[#ddf7e9] px-3 py-1.5 text-[11px] font-bold text-[#16834b]">
-                    Listo
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => removeFile(index)}
-                    title="Quitar archivo"
-                    aria-label={`Quitar ${file.name}`}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f5f6fa] text-[#7c8798] transition hover:bg-[#fff0f1] hover:text-[#d34b59]"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Pie */}
-        <div className="flex items-center justify-end gap-3 border-t border-[#e8eaf0] px-7 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            className="h-[46px] rounded-lg border border-[#d9dee8] bg-white px-5 text-[13px] font-bold text-[#263750] transition hover:bg-[#f6f7fb]"
-          >
-            Cancelar
-          </button>
-
-          <button
-            type="button"
-            disabled={!documentType || files.length === 0}
-            onClick={handleSubmit}
-            className="h-[46px] rounded-lg bg-gradient-to-r from-[#6548ed] to-[#4d35dc] px-5 text-[13px] font-bold text-white shadow-sm transition hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Subir documento
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ContactActionsMenu({
   contact,
@@ -764,18 +410,9 @@ function ContactActionsMenu({
 
 export default function NuevaEmpresaPage() {
   const router = useRouter();
-
   const logoInputRef = useRef<HTMLInputElement>(null);
-
-  const sectionIds = [
-    "general",
-    "comercial",
-    "contactos",
-    "documentos",
-    "observaciones",
-  ];
-
   const [activeSection, setActiveSection] = useState("general");
+
 
   const [form, setForm] = useState({
     code: "EMP-0013",
@@ -796,6 +433,86 @@ export default function NuevaEmpresaPage() {
     observations: "",
   });
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [editingCompanyId, setEditingCompanyId] = useState<string | null>(
+    null,
+  );
+
+  const editQueryRef = useRef("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("mode") !== "edit") return;
+
+    const companyId = params.get("id");
+
+    if (!companyId) return;
+
+    setIsEditing(true);
+    setEditingCompanyId(companyId);
+    editQueryRef.current = params.toString();
+
+    setForm((previous) => ({
+      ...previous,
+
+      code: `EMP-${companyId.padStart(4, "0")}`,
+
+      commercialName:
+        params.get("commercialName") ??
+        previous.commercialName,
+
+      legalName:
+        params.get("legalName") ??
+        previous.legalName,
+
+      ruc:
+        params.get("ruc") ??
+        previous.ruc,
+
+      sector:
+        params.get("sector") ??
+        previous.sector,
+
+      status:
+        params.get("status") === "Activa"
+          ? "Activa"
+          : "Prospecto",
+
+      representative:
+        params.get("representative") ??
+        previous.representative,
+
+      companyType:
+        params.get("companyType") ??
+        previous.companyType,
+
+      address:
+        params.get("address") ??
+        previous.address,
+
+      permanence:
+        params.get("permanence") ??
+        previous.permanence,
+
+      permanenceCondition:
+        params.get("permanenceCondition") ??
+        previous.permanenceCondition,
+
+      paymentCondition:
+        params.get("paymentCondition") ??
+        previous.paymentCondition,
+
+      currency:
+        params.get("currency") ??
+        previous.currency,
+
+      observations:
+        params.get("observations") ??
+        previous.observations,
+    }));
+  }, []);
+
   const [logoPreview, setLogoPreview] = useState("");
   const [logoName, setLogoName] = useState("");
   const [logoError, setLogoError] = useState("");
@@ -808,39 +525,27 @@ export default function NuevaEmpresaPage() {
   const [documentModalOpen, setDocumentModalOpen] = useState(false);
   const documentUrlsRef = useRef<string[]>([]);
 
-  const [notification, setNotification] = useState("");
-  const [notificationError, setNotificationError] = useState(false);
+  const { showToast } = useToast();
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const updateForm = (key: keyof typeof form, value: string) => {
-    setForm((previous) => ({ ...previous, [key]: value }));
+    setForm((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+
+    setFormErrors((previous) => {
+      const updated = { ...previous };
+      delete updated[key];
+      return updated;
+    });
   };
 
-  /* Detectar sección visible */
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-        if (visible) {
-          setActiveSection(visible.target.id);
-        }
-      },
-      {
-        rootMargin: "-15% 0px -65% 0px",
-        threshold: [0, 0.1, 0.25, 0.5],
-      },
-    );
-
-    sectionIds.forEach((id) => {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
-    });
-
-    return () => observer.disconnect();
-  }, []);
+  const getFormInputClass = (field: string) => `${inputClass} ${
+    formErrors[field]
+      ? "border-[#dc3545] bg-[#fffafa] focus:border-[#dc3545] focus:ring-2 focus:ring-[#dc3545]/10"
+      : ""
+  }`;
 
   function goToSection(id: string) {
     setActiveSection(id);
@@ -869,6 +574,96 @@ export default function NuevaEmpresaPage() {
       form.paymentCondition &&
       form.currency,
   );
+
+  /* =========================================================
+    SECCIONES DINÁMICAS
+  ========================================================= */
+
+  const hasDocuments = form.status === "Activa";
+
+  const navigationSections = [
+    {
+      id: "general",
+      title: "Información general",
+      completed: generalCompleted,
+    },
+    {
+      id: "comercial",
+      title: "Información comercial",
+      completed: commercialCompleted,
+    },
+    {
+      id: "contactos",
+      title: "Contactos",
+      completed: contacts.length > 0,
+    },
+    ...(hasDocuments
+      ? [
+          {
+            id: "documentos",
+            title: "Documentos",
+            completed: documents.length > 0,
+          },
+        ]
+      : []),
+    {
+      id: "observaciones",
+      title: "Observaciones",
+      completed: Boolean(form.observations.trim()),
+    },
+  ].map((section, index) => ({
+    ...section,
+    number: index + 1,
+  }));
+
+  useEffect(() => {
+    const sectionIds = hasDocuments
+      ? [
+          "general",
+          "comercial",
+          "contactos",
+          "documentos",
+          "observaciones",
+        ]
+      : [
+          "general",
+          "comercial",
+          "contactos",
+          "observaciones",
+        ];
+
+    function updateActiveSection() {
+      let currentSection = sectionIds[0];
+
+      const activationLine = 180;
+
+      for (const id of sectionIds) {
+        const element = document.getElementById(id);
+
+        if (
+          element &&
+          element.getBoundingClientRect().top <= activationLine
+        ) {
+          currentSection = id;
+        }
+      }
+
+      setActiveSection(currentSection);
+    }
+
+    updateActiveSection();
+
+    window.addEventListener("scroll", updateActiveSection, {
+      passive: true,
+    });
+
+    window.addEventListener("resize", updateActiveSection);
+
+    return () => {
+      window.removeEventListener("scroll", updateActiveSection);
+      window.removeEventListener("resize", updateActiveSection);
+    };
+  }, [hasDocuments]);
 
   /* Logo */
 
@@ -916,101 +711,72 @@ export default function NuevaEmpresaPage() {
     }
 
     function saveContact(draft: ContactDraft) {
-        if (editingContact !== null) {
-            setContacts((previous) => {
-            const existing = previous.find(
-                (contact) => contact.id === editingContact,
-            );
+      const isEditing = editingContact !== null;
+      const existingContact = contacts.find(
+        (contact) => contact.id === editingContact,
+      );
 
-            if (!existing) return previous;
+      const targetId = isEditing
+        ? editingContact!
+        : Date.now() + Math.random();
 
-            const updated = previous.map((contact) =>
-                contact.id === editingContact
+      const currentPrimary = contacts.find(
+        (contact) => contact.primary,
+      );
+
+      let nextPrimaryId = currentPrimary?.id ?? targetId;
+
+      if (draft.primary || (!isEditing && !currentPrimary)) {
+        nextPrimaryId = targetId;
+      } else if (isEditing && existingContact?.primary) {
+        const replacement = contacts.find(
+          (contact) => contact.id !== editingContact,
+        );
+
+        nextPrimaryId = replacement?.id ?? targetId;
+      }
+
+      setContacts((previous) => {
+        const updated = isEditing
+          ? previous.map((contact) =>
+              contact.id === targetId
                 ? { ...contact, ...draft }
-                : { ...contact },
-            );
-
-            // El contacto editado se convierte en principal.
-            const editingExisting = contacts.find(
-                (contact) => contact.id === editingContact,
-            );
-
-            if (draft.primary) {
-                setForm((previous) => ({
-                    ...previous,
-                    representative: draft.name,
-                }));
-            } else if (editingExisting?.primary) {
-                const replacement = contacts.find(
-                    (contact) => contact.id !== editingContact,
-                );
-
-                setForm((previous) => ({
-                    ...previous,
-                    representative: replacement?.name ?? draft.name,
-                }));
-            } else if (editingContact === null && contacts.length === 0) {
-                setForm((previous) => ({
-                    ...previous,
-                    representative: draft.name,
-                }));
-            }
-
-            // Si era principal y se desmarca, otro lo reemplaza.
-            if (existing.primary) {
-                const replacement =
-                updated.find((contact) => contact.id !== editingContact) ??
-                updated[0];
-
-                return updated.map((contact) => ({
-                ...contact,
-                primary: contact.id === replacement?.id,
-                }));
-            }
-
-            // Garantizar que siempre exista un principal.
-            if (!updated.some((contact) => contact.primary)) {
-                return updated.map((contact, index) => ({
-                ...contact,
-                primary: index === 0,
-                }));
-            }
-
-            return updated;
-            });
-        } else {
-            setContacts((previous) => {
-            const shouldBePrimary =
-                previous.length === 0 ||
-                draft.primary ||
-                !previous.some((contact) => contact.primary);
-
-            const newContact: Contact = {
+                : contact,
+            )
+          : [
+              ...previous,
+              {
                 ...draft,
-                id: Date.now() + Math.random(),
-                primary: shouldBePrimary,
-            };
-
-            return [
-                ...previous.map((contact) => ({
-                ...contact,
-                primary: shouldBePrimary ? false : contact.primary,
-                })),
-                newContact,
+                id: targetId,
+              },
             ];
-            });
-        }
 
-        // Mantener actualizado el representante comercial.
-        if (draft.primary) {
-            setForm((previous) => ({
-            ...previous,
-            representative: draft.name,
-            }));
-        }
+        return updated.map((contact) => ({
+          ...contact,
+          primary: contact.id === nextPrimaryId,
+        }));
+      });
 
-        setContactModal(false);
-        setEditingContact(null);
+      const nextPrimaryName =
+        nextPrimaryId === targetId
+          ? draft.name
+          : contacts.find((contact) => contact.id === nextPrimaryId)?.name ?? "";
+
+      setForm((previous) => ({
+        ...previous,
+        representative: nextPrimaryName,
+      }));
+
+      setContactModal(false);
+      setEditingContact(null);
+
+      showToast({
+        type: "success",
+        title: isEditing ? "Contacto actualizado" : "Contacto agregado",
+        description: isEditing
+          ? "Los datos del contacto se actualizaron correctamente."
+          : "El contacto se agregó correctamente a la empresa.",
+      });
     }
 
     function toggleContactPrimary(id: number) {
@@ -1043,34 +809,32 @@ export default function NuevaEmpresaPage() {
     }
 
     function deleteContact(id: number) {
-        const removed = contacts.find(
-            (contact) => contact.id === id,
-        );
+      const removed = contacts.find((contact) => contact.id === id, );
+      const remaining = contacts.filter((contact) => contact.id !== id, );
+      // Mantener un único contacto principal cuando quede alguno.
+      const replacement = (removed?.primary ? remaining[0] : undefined) ?? remaining.find((contact) => contact.primary) ?? remaining[0];
 
-        const remaining = contacts.filter(
-            (contact) => contact.id !== id,
-        );
+      setContacts(remaining.map((contact) => ({
+        ...contact,
+        primary: contact.id === replacement?.id,
+        })),
+      );
 
-        // Mantener un único contacto principal cuando quede alguno.
-        const replacement =
-            (removed?.primary ? remaining[0] : undefined) ??
-            remaining.find((contact) => contact.primary) ??
-            remaining[0];
+      // Actualizar el representante si se eliminó el contacto seleccionado.
+      if (removed && form.representative === removed.name) {
+        setForm((previous) => ({
+          ...previous,
+          representative: replacement?.name ?? "",
+        }));
+      }
 
-        setContacts(
-            remaining.map((contact) => ({
-            ...contact,
-            primary: contact.id === replacement?.id,
-            })),
-        );
-
-        // Actualizar el representante si se eliminó el contacto seleccionado.
-        if (removed && form.representative === removed.name) {
-            setForm((previous) => ({
-            ...previous,
-            representative: replacement?.name ?? "",
-            }));
-        }
+      if (removed) {
+        showToast({
+          type: "success",
+          title: "Contacto eliminado",
+          description: "El contacto se eliminó correctamente.",
+        });
+      }
     }
 
   /* Documentos */
@@ -1082,37 +846,51 @@ export default function NuevaEmpresaPage() {
   }
 
     function addDocuments(files: File[], type: string) {
-        const added: CompanyDocument[] = files.map((file) => {
-            const url = URL.createObjectURL(file);
+      const added: CompanyDocument[] = files.map((file) => {
+          const url = URL.createObjectURL(file);
 
-            documentUrlsRef.current.push(url);
+          documentUrlsRef.current.push(url);
 
-            return {
+          return {
             id: Date.now() + Math.random(),
             name: file.name,
             type,
             date: new Date().toLocaleDateString("es-PE"),
             size: formatFileSize(file.size),
             url,
-            };
-        });
-        setDocuments((previous) => [...previous, ...added]);
+          };
+      });
+      setDocuments((previous) => [...previous, ...added]);
+      showToast({
+        type: "success",
+        title: "Documentos agregados",
+        description:
+          files.length === 1
+            ? "El documento se agregó correctamente."
+            : `Se agregaron ${files.length} documentos correctamente.`,
+      });
     }
 
     function removeDocument(id: number) {
-        const document = documents.find((item) => item.id === id);
+      const document = documents.find((item) => item.id === id);
 
-        if (document) {
-            URL.revokeObjectURL(document.url);
+      if (document) {
+        URL.revokeObjectURL(document.url);
 
-            documentUrlsRef.current = documentUrlsRef.current.filter(
-            (url) => url !== document.url,
-            );
-        }
-
-        setDocuments((previous) =>
-            previous.filter((item) => item.id !== id),
+        documentUrlsRef.current = documentUrlsRef.current.filter(
+        (url) => url !== document.url,
         );
+      }
+
+      setDocuments((previous) =>
+        previous.filter((item) => item.id !== id),
+      );
+
+      showToast({
+        type: "success",
+        title: "Documento eliminado",
+        description: "El documento se quitó de la lista.",
+      });
     }
 
     useEffect(() => {
@@ -1126,39 +904,106 @@ export default function NuevaEmpresaPage() {
   /* Guardar */
 
   function handleSave() {
-    setNotification("");
-    setNotificationError(false);
+    const errors: Record<string, string> = {};
 
-    if (
-      !form.commercialName.trim() ||
-      !form.legalName.trim() ||
-      !/^\d{11}$/.test(form.ruc) ||
-      !form.sector ||
-      !form.companyType
-    ) {
-      setNotificationError(true);
-      setNotification("Completa la información general obligatoria y verifica el RUC.");
-      goToSection("general");
+    /* Información general */
+
+    if (!form.commercialName.trim()) {
+      errors.commercialName = "Falta ingresar el nombre comercial.";
+    }
+
+    if (!form.legalName.trim()) {
+      errors.legalName = "Falta ingresar la razón social.";
+    }
+
+    if (!form.ruc.trim()) {
+      errors.ruc = "Falta ingresar el RUC.";
+    } else if (!/^\d+$/.test(form.ruc)) {
+      errors.ruc = "El RUC solo debe contener números.";
+    } else if (form.ruc.length !== 11) {
+      errors.ruc = "El RUC debe contener exactamente 11 dígitos.";
+    }
+
+    if (!form.sector) {
+      errors.sector = "Selecciona el sector de la empresa.";
+    }
+
+    if (!form.companyType) {
+      errors.companyType = "Selecciona el tipo de empresa.";
+    }
+
+    /* Información comercial */
+
+    if (!form.representative.trim()) {
+      errors.representative = "Falta ingresar el representante o contacto.";
+    }
+
+    if (!form.address.trim()) {
+      errors.address = "Falta ingresar la dirección comercial.";
+    }
+
+    if (!form.permanence) {
+      errors.permanence = "Selecciona la permanencia.";
+    }
+
+    if (!form.permanenceCondition) {
+      errors.permanenceCondition = "Selecciona la condición de permanencia.";
+    }
+
+    if (!form.paymentCondition) {
+      errors.paymentCondition = "Selecciona la condición de pago.";
+    }
+
+    if (!form.currency) {
+      errors.currency = "Selecciona la moneda.";
+    }
+
+    setFormErrors(errors);
+
+    const errorFields = Object.keys(errors);
+
+    if (errorFields.length > 0) {
+      showToast({
+        type: "error",
+        title: "No se pudo guardar la empresa",
+        description:
+          "Revisa los campos obligatorios marcados en rojo. Hay información pendiente en el formulario.",
+        duration: 5500,
+      });
+
+      // Desplazarse al primer campo incorrecto.
+      const firstError = errorFields[0];
+
+      const firstElement = document.getElementById(firstError);
+
+      if (firstElement) {
+        firstElement.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+
+        setTimeout(() => {
+          const input = firstElement.querySelector<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+          >("input, select, textarea");
+
+          input?.focus({ preventScroll: true });
+        }, 450);
+      }
+
       return;
     }
 
-    if (
-      !form.representative ||
-      !form.address.trim() ||
-      !form.permanence ||
-      !form.permanenceCondition ||
-      !form.paymentCondition ||
-      !form.currency
-    ) {
-      setNotificationError(true);
-      setNotification("Completa todos los campos comerciales obligatorios.");
-      goToSection("comercial");
-      return;
-    }
-
-    setNotification(
-      "Formulario validado correctamente. La conexión para guardar la empresa se implementará con el backend.",
-    );
+    // En esta etapa todavía no se persiste en el backend.
+    showToast({
+      type: "info",
+      title: isEditing
+        ? "Validación de cambios completada"
+        : "Validación completada",
+      description: isEditing
+        ? "Los datos de la empresa están completos. El guardado definitivo se habilitará al conectar el backend."
+        : "La información está completa. El registro definitivo se habilitará al conectar el backend.",
+    });
   }
 
   const currentContact = contacts.find(
@@ -1197,38 +1042,7 @@ export default function NuevaEmpresaPage() {
         {/* Navegación de secciones */}
         <aside className="sticky top-5 self-start max-lg:relative max-lg:top-0">
           <nav className="space-y-1">
-            {[
-              {
-                id: "general",
-                title: "Información general",
-                number: 1,
-                completed: generalCompleted,
-              },
-              {
-                id: "comercial",
-                title: "Información comercial",
-                number: 2,
-                completed: commercialCompleted,
-              },
-              {
-                id: "contactos",
-                title: "Contactos",
-                number: 3,
-                completed: contacts.length > 0,
-              },
-              {
-                id: "documentos",
-                title: "Documentos",
-                number: 4,
-                completed: documents.length > 0,
-              },
-              {
-                id: "observaciones",
-                title: "Observaciones",
-                number: 5,
-                completed: Boolean(form.observations.trim()),
-              },
-            ].map((step) => (
+            {navigationSections.map((step) => (
               <SectionLink
                 key={step.id}
                 number={step.number}
@@ -1271,24 +1085,24 @@ export default function NuevaEmpresaPage() {
                     />
                 </Field>
 
-                <Field label="Nombre comercial" required>
-                    <input
-                    className={inputClass}
+                <Field id="commercialName" label="Nombre comercial" required error={formErrors.commercialName}>
+                  <input
+                    className={getFormInputClass("commercialName")}
                     value={form.commercialName}
-                    onChange={(e) =>
-                        updateForm("commercialName", e.target.value)
-                    }
+                    onChange={(e) => updateForm("commercialName", e.target.value)}
                     placeholder="Nombre comercial"
-                    />
+                    aria-invalid={Boolean(formErrors.commercialName)}
+                  />
                 </Field>
 
-                <Field label="Razón social" required>
-                    <input
-                    className={inputClass}
+                <Field id="legalName" label="Razón social" required error={formErrors.legalName}>
+                  <input
+                    className={getFormInputClass("legalName")}
                     value={form.legalName}
                     onChange={(e) => updateForm("legalName", e.target.value)}
                     placeholder="Razón social"
-                    />
+                    aria-invalid={Boolean(formErrors.legalName)}
+                  />
                 </Field>
 
                 {/* Logo */}
@@ -1343,180 +1157,154 @@ export default function NuevaEmpresaPage() {
                     )}
                 </div>
 
-                <Field label="RUC" required>
-                    <input
-                    className={inputClass}
+                <Field id="ruc" label="RUC" required error={formErrors.ruc}>
+                  <input
+                    className={getFormInputClass("ruc")}
                     value={form.ruc}
                     maxLength={11}
                     inputMode="numeric"
-                    onChange={(e) =>
-                        updateForm("ruc", e.target.value.replace(/\D/g, ""))
-                    }
+                    onChange={(e) => updateForm("ruc", e.target.value)}
                     placeholder="Ingrese RUC de 11 dígitos"
-                    />
+                    aria-invalid={Boolean(formErrors.ruc)}
+                  />
                 </Field>
 
-                <Field label="Sector" required>
-                    <SelectField
+                <Field id="sector" label="Sector" required error={formErrors.sector}>
+                  <SelectField
                     value={form.sector}
                     onChange={(value) => updateForm("sector", value)}
                     options={[
-                        "BPO",
-                        "Telecomunicaciones",
-                        "Recursos humanos",
-                        "Servicios",
-                        "Tecnología",
-                        "Comercio",
-                        "Otros",
+                      "BPO",
+                      "Telecomunicaciones",
+                      "Recursos humanos",
+                      "Servicios",
+                      "Tecnología",
+                      "Comercio",
+                      "Otros",
                     ]}
-                    />
+                    invalid={Boolean(formErrors.sector)}
+                  />
                 </Field>
 
-                <Field label="Tipo de empresa" required>
-                    <SelectField
+                <Field id="companyType" label="Tipo de empresa" required error={formErrors.companyType}>
+                  <SelectField
                     value={form.companyType}
                     onChange={(value) => updateForm("companyType", value)}
-                    options={[
-                        "Privada",
-                        "Pública",
-                        "Mixta",
-                    ]}
-                    />
+                    options={["Privada", "Pública", "Mixta"]}
+                    invalid={Boolean(formErrors.companyType)}
+                  />
                 </Field>
 
                 {/* Estado */}
                 <div className="md:col-span-3 md:row-start-3">
-                    <span className={labelClass}>Estado</span>
+                  <span className={labelClass}>Estado</span>
 
-                    <div className="flex flex-wrap gap-2">
-                    {(
-                        ["Prospecto", "Activa", "Pausada", "Inactiva"] as const
-                    ).map((status) => {
-                        const active = form.status === status;
+                  <div className="flex flex-wrap gap-2">
+                    {(["Prospecto", "Activa"] as const).map((status) => {
+                      const active = form.status === status;
 
-                        const colors = {
-                        Prospecto: "bg-[#e8efff] text-[#4771bb]",
-                        Activa: "bg-[#ddf7e9] text-[#16834b]",
-                        Pausada: "bg-[#fff1d9] text-[#b47a20]",
-                        Inactiva: "bg-[#fce7ea] text-[#c04458]",
-                        };
-
-                        return (
+                      return (
                         <button
-                            type="button"
-                            key={status}
-                            onClick={() => updateForm("status", status)}
-                            className={`flex h-[31px] min-w-[124px] items-center justify-center gap-2 rounded-full border px-3 text-[11px] font-semibold transition ${
+                          type="button"
+                          key={status}
+                          onClick={() => updateForm("status", status)}
+                          className={`flex h-[32px] min-w-[135px] items-center justify-center gap-2 rounded-full border px-4 text-[11px] font-semibold transition ${
                             active
-                                ? `${colors[status]} border-transparent`
-                                : "border-[#e0e3eb] bg-white text-[#56647a] hover:bg-[#f8f8fc]"
-                            }`}
+                              ? status === "Activa"
+                                ? "border-transparent bg-[#ddf7e9] text-[#16834b]"
+                                : "border-transparent bg-[#e8efff] text-[#4771bb]"
+                              : "border-[#e0e3eb] bg-white text-[#56647a] hover:bg-[#f8f8fc]"
+                          }`}
                         >
-                            {active ? (
+                          {active ? (
                             <span className="h-[8px] w-[8px] rounded-full bg-current" />
-                            ) : (
+                          ) : (
                             <Circle size={10} strokeWidth={1.5} />
-                            )}
-                            {status}
+                          )}
+
+                          {status}
                         </button>
-                        );
+                      );
                     })}
-                    </div>
+                  </div>
                 </div>
-                </div>
+              </div>
             </section>
 
             {/* ===============================================
                 2. INFORMACIÓN COMERCIAL
             =============================================== */}
 
-            <section
-                id="comercial"
-                className={`${cardClass} scroll-mt-5`}
-            >
-                <SectionHeading
-                number={2}
-                title="Información comercial"
-                completed={commercialCompleted}
-                />
-
-                <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 max-sm:grid-cols-1">
-
-                <Field label="Representante / contacto" required>
-                    <SelectField
+            <section id="comercial" className={`${cardClass} scroll-mt-5`}>
+              <SectionHeading number={2} title="Información comercial" completed={commercialCompleted}/>
+              <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 max-sm:grid-cols-1">
+                <Field id="representative" label="Representante / contacto" required error={formErrors.representative}>
+                  <input
+                    type="text"
+                    className={getFormInputClass("representative")}
                     value={form.representative}
-                    onChange={(value) =>
-                        updateForm("representative", value)
-                    }
-                    options={contacts.map((contact) => contact.name)}
-                    placeholder="Seleccionar contacto principal"
-                    />
+                    onChange={(e) => updateForm("representative", e.target.value)}
+                    placeholder="Nombre del representante o contacto"
+                    aria-invalid={Boolean(formErrors.representative)}
+                  />
                 </Field>
 
-                <Field label="Dirección comercial" required>
-                    <input
-                    className={inputClass}
+                <Field id="address" label="Dirección comercial" required error={formErrors.address}>
+                  <input
+                    className={getFormInputClass("address")}
                     value={form.address}
                     onChange={(e) => updateForm("address", e.target.value)}
                     placeholder="Dirección fiscal o comercial"
-                    />
+                    aria-invalid={Boolean(formErrors.address)}
+                  />
                 </Field>
 
-                <Field label="Permanencia" required>
-                    <SelectField
+                <Field id="permanence" label="Permanencia" required error={formErrors.permanence}>
+                  <SelectField
                     value={form.permanence}
                     onChange={(value) => updateForm("permanence", value)}
-                    options={[
-                        "15 días",
-                        "30 días",
-                        "45 días",
-                        "60 días",
-                        "90 días",
-                    ]}
-                    />
+                    options={["15 días", "30 días", "45 días", "60 días", "90 días"]}
+                    invalid={Boolean(formErrors.permanence)}
+                  />
                 </Field>
 
-                <Field label="Condición de permanencia" required>
-                    <SelectField
+                <Field id="permanenceCondition" label="Condición de permanencia" required error={formErrors.permanenceCondition}>
+                  <SelectField
                     value={form.permanenceCondition}
-                    onChange={(value) =>
-                        updateForm("permanenceCondition", value)
-                    }
+                    onChange={(value) => updateForm("permanenceCondition", value)}
                     options={[
-                        "Desde 1er día de firma de contrato",
-                        "Desde la fecha de ingreso",
-                        "Desde el primer día de trabajo",
+                      "Desde 1er día de firma de contrato",
+                      "Desde la fecha de ingreso",
+                      "Desde el primer día de trabajo",
                     ]}
-                    />
+                    invalid={Boolean(formErrors.permanenceCondition)}
+                  />
                 </Field>
 
-                <Field label="Condición de pago" required>
-                    <SelectField
+                <Field id="paymentCondition" label="Condición de pago" required error={formErrors.paymentCondition}>
+                  <SelectField
                     value={form.paymentCondition}
-                    onChange={(value) =>
-                        updateForm("paymentCondition", value)
-                    }
+                    onChange={(value) => updateForm("paymentCondition", value)}
                     options={[
-                        "Pago al contado",
-                        "Pago al crédito 15 días",
-                        "Pago al crédito 30 días",
-                        "Pago al crédito 45 días",
-                        "Pago al crédito 60 días",
+                      "Pago al contado",
+                      "Pago al crédito 15 días",
+                      "Pago al crédito 30 días",
+                      "Pago al crédito 45 días",
+                      "Pago al crédito 60 días",
                     ]}
-                    />
+                    invalid={Boolean(formErrors.paymentCondition)}
+                  />
                 </Field>
 
-                <Field label="Moneda" required>
-                    <SelectField
+                <Field id="currency" label="Moneda" required error={formErrors.currency}>
+                  <SelectField
                     value={form.currency}
                     onChange={(value) => updateForm("currency", value)}
-                    options={[
-                        "Soles (S/)",
-                        "Dólares (USD)",
-                    ]}
-                    />
+                    options={["Soles (S/)", "Dólares (USD)"]}
+                    invalid={Boolean(formErrors.currency)}
+                  />
                 </Field>
-                </div>
+              </div>
             </section>
 
             {/* ===============================================
@@ -1635,108 +1423,112 @@ export default function NuevaEmpresaPage() {
                 4. DOCUMENTOS
                 =============================================== */}
 
-            <section id="documentos" className={`${cardClass} scroll-mt-5`}>
-            <div className={sectionBarClass}>
-                <div className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white text-[#5141e5]">
-                <span className="text-[11px] font-bold">4</span>
+            {hasDocuments && (
+              <section
+                id="documentos"
+                className={`${cardClass} scroll-mt-5`}
+              >
+                <div className={sectionBarClass}>
+                    <div className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white text-[#5141e5]">
+                      <span className="text-[11px] font-bold">4</span>
+                    </div>
+
+                    <h2 className="flex-1 font-[var(--font-display)] text-[13px] font-semibold text-[#1c304d]">
+                    Documentos
+                    </h2>
+
+                    <button
+                      type="button"
+                      onClick={() => setDocumentModalOpen(true)}
+                      className="flex h-[34px] items-center gap-1.5 rounded-md bg-[#6045e8] px-3 text-[11px] font-bold text-white transition hover:bg-[#4932cc]"
+                      >
+                      <Plus size={15} />
+                      Subir documento
+                    </button>
                 </div>
 
-                <h2 className="flex-1 font-[var(--font-display)] text-[13px] font-semibold text-[#1c304d]">
-                Documentos
-                </h2>
+                <p className="my-3 text-[12px] text-[#7b8599]">
+                    Adjunta documentos relacionados con la empresa (contratos,
+                    fichas comerciales, órdenes de compra, etc.).
+                </p>
 
-                <button
-                type="button"
-                onClick={() => setDocumentModalOpen(true)}
-                className="flex h-[34px] items-center gap-1.5 rounded-md bg-[#6045e8] px-3 text-[11px] font-bold text-white transition hover:bg-[#4932cc]"
-                >
-                <Plus size={15} />
-                Subir documento
-                </button>
-            </div>
+                <div className="dashboard-scrollbar overflow-x-auto">
+                    <table className="w-full min-w-[650px] border-collapse text-left">
+                      <thead>
+                          <tr className="bg-[#f0effa] text-[11px] font-bold text-[#24334e]">
+                          <th className="px-3 py-2">Nombre del documento</th>
+                          <th className="px-3 py-2">Tipo</th>
+                          <th className="px-3 py-2">Fecha de carga</th>
+                          <th className="px-3 py-2">Tamaño</th>
+                          <th className="px-3 py-2 text-center">Acciones</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+                        {documents.map((document) => (
+                          <tr
+                              key={document.id}
+                              className="border-b border-[#e8eaf1] bg-[#fafaff] text-[11px] text-[#34445b] last:border-0"
+                          >
+                              <td className="max-w-[260px] px-3 py-2.5">
+                                <span className="flex items-center gap-2 truncate font-medium text-[#6045e8]">
+                                    <FileText size={15} className="shrink-0" />
+                                    <span className="truncate">{document.name}</span>
+                                </span>
+                              </td>
 
-            <p className="my-3 text-[12px] text-[#7b8599]">
-                Adjunta documentos relacionados con la empresa (contratos,
-                fichas comerciales, órdenes de compra, etc.).
-            </p>
+                              <td className="px-3 py-2.5">{document.type}</td>
+                              <td className="px-3 py-2.5">{document.date}</td>
+                              <td className="px-3 py-2.5">{document.size}</td>
 
-            <div className="dashboard-scrollbar overflow-x-auto">
-                <table className="w-full min-w-[650px] border-collapse text-left">
-                <thead>
-                    <tr className="bg-[#f0effa] text-[11px] font-bold text-[#24334e]">
-                    <th className="px-3 py-2">Nombre del documento</th>
-                    <th className="px-3 py-2">Tipo</th>
-                    <th className="px-3 py-2">Fecha de carga</th>
-                    <th className="px-3 py-2">Tamaño</th>
-                    <th className="px-3 py-2 text-center">Acciones</th>
-                    </tr>
-                </thead>
+                              <td className="px-3 py-2.5">
+                                <div className="flex justify-center gap-2">
+                                    <a
+                                    href={document.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="rounded-md p-1 text-[#6045e8] hover:bg-[#f0efff]"
+                                    title="Visualizar"
+                                    >
+                                    <Eye size={15} />
+                                    </a>
 
-                <tbody>
-                    {documents.map((document) => (
-                    <tr
-                        key={document.id}
-                        className="border-b border-[#e8eaf1] bg-[#fafaff] text-[11px] text-[#34445b] last:border-0"
-                    >
-                        <td className="max-w-[260px] px-3 py-2.5">
-                        <span className="flex items-center gap-2 truncate font-medium text-[#6045e8]">
-                            <FileText size={15} className="shrink-0" />
-                            <span className="truncate">{document.name}</span>
-                        </span>
-                        </td>
+                                    <a
+                                    href={document.url}
+                                    download={document.name}
+                                    className="rounded-md p-1 text-[#6045e8] hover:bg-[#f0efff]"
+                                    title="Descargar"
+                                    >
+                                    <Download size={15} />
+                                    </a>
 
-                        <td className="px-3 py-2.5">{document.type}</td>
-                        <td className="px-3 py-2.5">{document.date}</td>
-                        <td className="px-3 py-2.5">{document.size}</td>
+                                    <button
+                                    type="button"
+                                    onClick={() => removeDocument(document.id)}
+                                    className="rounded-md p-1 text-[#dc5262] hover:bg-red-50"
+                                    title="Eliminar documento"
+                                    >
+                                    <Trash2 size={15} />
+                                    </button>
+                                </div>
+                              </td>
+                          </tr>
+                        ))}
 
-                        <td className="px-3 py-2.5">
-                        <div className="flex justify-center gap-2">
-                            <a
-                            href={document.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-md p-1 text-[#6045e8] hover:bg-[#f0efff]"
-                            title="Visualizar"
-                            >
-                            <Eye size={15} />
-                            </a>
-
-                            <a
-                            href={document.url}
-                            download={document.name}
-                            className="rounded-md p-1 text-[#6045e8] hover:bg-[#f0efff]"
-                            title="Descargar"
-                            >
-                            <Download size={15} />
-                            </a>
-
-                            <button
-                            type="button"
-                            onClick={() => removeDocument(document.id)}
-                            className="rounded-md p-1 text-[#dc5262] hover:bg-red-50"
-                            title="Eliminar documento"
-                            >
-                            <Trash2 size={15} />
-                            </button>
-                        </div>
-                        </td>
-                    </tr>
-                    ))}
-
-                    {documents.length === 0 && (
-                    <tr>
-                        <td
-                        colSpan={5}
-                        className="h-[65px] text-center text-[11px] font-medium text-[#9099aa]"
-                        >
-                        Todavía no se han adjuntado documentos.
-                        </td>
-                    </tr>
-                    )}
-                </tbody>
-                </table>
-            </div>
-            </section>
+                        {documents.length === 0 && (
+                          <tr>
+                              <td
+                              colSpan={5}
+                              className="h-[65px] text-center text-[11px] font-medium text-[#9099aa]"
+                              >
+                              Todavía no se han adjuntado documentos.
+                              </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                </div>
+              </section>
+            )}
 
           {/* ===============================================
               5. OBSERVACIONES
@@ -1747,7 +1539,7 @@ export default function NuevaEmpresaPage() {
             className={`${cardClass} scroll-mt-5`}
           >
             <SectionHeading
-              number={5}
+              number={hasDocuments ? 5 : 4}
               title="Observaciones"
               completed={Boolean(form.observations.trim())}
             />
@@ -1762,35 +1554,31 @@ export default function NuevaEmpresaPage() {
           </section>
 
           {/* ===============================================
-              NOTIFICACIÓN
-          =============================================== */}
-
-          {notification && (
-            <div
-              className={`flex items-start gap-2 rounded-lg border p-3 text-[11px] font-medium ${
-                notificationError
-                  ? "border-red-200 bg-red-50 text-red-700"
-                  : "border-blue-200 bg-blue-50 text-blue-700"
-              }`}
-            >
-              {notificationError ? (
-                <AlertCircle size={16} className="shrink-0" />
-              ) : (
-                <CheckCircle2 size={16} className="shrink-0" />
-              )}
-
-              {notification}
-            </div>
-          )}
-
-          {/* ===============================================
               BOTONES INFERIORES
           =============================================== */}
 
-          <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 border-t border-[#e4e7ef] bg-[#f0f2ff]/95 py-4 backdrop-blur-md">
+          <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-end gap-3 bg-[#f0f2ff] py-4">
             <button
               type="button"
-              onClick={() => router.push("/empresas")}
+              onClick={() => {
+                if (isEditing && editingCompanyId) {
+                  const editParams = new URLSearchParams(editQueryRef.current);
+
+                  const detailParams = new URLSearchParams({
+                    name: editParams.get("commercialName") ?? "",
+                    legalName: editParams.get("legalName") ?? "",
+                    ruc: editParams.get("ruc") ?? "",
+                    sector: editParams.get("sector") ?? "",
+                    status: editParams.get("status") ?? "Activa",
+                  });
+
+                  router.push(
+                    `/empresas/${editingCompanyId}?${detailParams.toString()}`,
+                  );
+                } else {
+                  router.push("/empresas");
+                }
+              }}
               className="h-[42px] rounded-md border border-[#dfe3ec] bg-white px-5 text-[12px] font-bold text-[#283750] transition hover:bg-[#f6f7fb]"
             >
               Cancelar
@@ -1802,7 +1590,7 @@ export default function NuevaEmpresaPage() {
               className="flex h-[42px] items-center gap-2 rounded-md bg-[#6045e8] px-5 text-[12px] font-bold text-white shadow-sm transition hover:bg-[#4932cc]"
             >
               <Check size={16} strokeWidth={2.5} />
-              Guardar empresa
+              {isEditing ? "Guardar cambios" : "Guardar empresa"}
             </button>
           </div>
         </main>

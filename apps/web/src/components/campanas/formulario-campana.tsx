@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Download, Eye, Info, Trash2, Upload } from "lucide-react";
 import { abrirArchivo, fechaHoy } from "./archivos";
 import { empresas, type Estado } from "./datos";
-import { Etiqueta, Pasos, Seccion, Selector, estiloCampo } from "./formulario-ui";
+import { Etiqueta, Pasos, Seccion, Selector, estiloCampo, estiloCampoInvalido, } from "./formulario-ui";
 import ModalDocumento from "./modal-documento";
 import { IconoArchivo } from "./tabla-documentos";
 import { EstadoBadge } from "./ui";
+import { useToast } from "@/components/providers/toast-provider";
 
 type Adjunto = {
   id: string;
@@ -42,42 +43,142 @@ export default function FormularioCampana({ empresaInicial }: { empresaInicial: 
   });
   const [adjuntos, setAdjuntos] = useState<Adjunto[]>([]);
   const [paso, setPaso] = useState(1);
-  const [revisado, setRevisado] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [errores, setErrores] = useState<Partial<Record<keyof typeof datos, string>>>({});
+  const { showToast } = useToast();
 
   const cambiar = (campo: keyof typeof datos) => (valor: string) => {
-    setDatos((previos) => ({ ...previos, [campo]: valor }));
-    setRevisado(false);
+    setDatos((previos) => ({
+      ...previos,
+      [campo]: valor,
+    }));
+
+    setErrores((previos) => {
+      const siguientes = { ...previos };
+      delete siguientes[campo];
+      return siguientes;
+    });
   };
 
+  /* Estado de las secciones */
+
   const completas = [
-    [datos.empresa, datos.nombre, datos.area, datos.contacto, datos.estado].every((v) => v.trim()),
+    [
+      datos.empresa,
+      datos.nombre,
+      datos.area,
+      datos.contacto,
+      datos.estado,
+    ].every((valor) => valor.trim() !== ""),
+
     adjuntos.length > 0,
+
     datos.observaciones.trim() !== "",
   ];
+
+  const erroresSeccion = [
+    Boolean(
+      errores.empresa ||
+      errores.nombre ||
+      errores.area ||
+      errores.contacto ||
+      errores.estado
+    ),
+    false,
+    false,
+  ];
+
+  /* Adjuntar documento */
 
   const agregarArchivo = (archivo: File, tipo: string) => {
     setAdjuntos((previos) => [
       ...previos,
-      { id: crypto.randomUUID(), archivo, tipo, fecha: fechaHoy() },
+      {
+        id: crypto.randomUUID(),
+        archivo,
+        tipo,
+        fecha: fechaHoy(),
+      },
     ]);
-    setRevisado(false);
+
+    showToast({
+      type: "success",
+      title: "Documento adjuntado",
+      description: "El documento se agregó a la campaña.",
+    });
   };
+
+  /* Validar formulario */
+
+  function validarFormulario(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const siguientesErrores: Partial<
+      Record<keyof typeof datos, string>
+    > = {};
+
+    if (!datos.empresa.trim()) {
+      siguientesErrores.empresa = "Selecciona la empresa cliente.";
+    }
+
+    if (!datos.nombre.trim()) {
+      siguientesErrores.nombre = "Falta ingresar el nombre de la campaña.";
+    }
+
+    if (!datos.area.trim()) {
+      siguientesErrores.area = "Falta ingresar el área o servicio.";
+    }
+
+    if (!datos.contacto.trim()) {
+      siguientesErrores.contacto = "Selecciona el contacto del cliente.";
+    }
+
+    if (!datos.estado.trim()) {
+      siguientesErrores.estado = "Selecciona el estado de la campaña.";
+    }
+
+    setErrores(siguientesErrores);
+
+    const camposIncorrectos = Object.keys(siguientesErrores);
+
+    if (camposIncorrectos.length > 0) {
+      const primerCampo = camposIncorrectos[0];
+
+      setPaso(1);
+
+      showToast({
+        type: "error",
+        title: "No se pudo guardar la campaña",
+        description:
+          "Revisa los campos obligatorios marcados en rojo. Hay información pendiente.",
+      });
+
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`campo-${primerCampo}`)
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+      });
+
+      return;
+    }
+
+    showToast({
+      type: "info",
+      title: "Validación completada",
+      description:
+        "Los datos están completos. El registro definitivo se habilitará al conectar el backend.",
+    });
+  }
 
   return (
     <>
-      <form
-        className="grid items-start gap-6 xl:grid-cols-[230px_minmax(0,1fr)]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // TODO: enviar los datos y los archivos a la API
-          setRevisado(true);
-        }}
-      >
-        <Pasos secciones={secciones} paso={paso} onChange={setPaso} />
-
+      <form noValidate className="grid items-start gap-6 xl:grid-cols-[230px_minmax(0,1fr)]" onSubmit={validarFormulario}>
+        <Pasos secciones={secciones} paso={paso} onChange={setPaso} completas={completas} errores={erroresSeccion}/>
         <div className="min-w-0 space-y-6">
-          <Seccion numero={1} {...secciones[0]} completa={completas[0]} onFocus={() => setPaso(1)}>
+          <Seccion numero={1} {...secciones[0]} completa={completas[0]} conErrores={erroresSeccion[0]} onFocus={() => setPaso(1)}>
             <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4">
               <label className="block">
                 <span
@@ -93,46 +194,65 @@ export default function FormularioCampana({ empresaInicial }: { empresaInicial: 
                   className="h-12 w-full rounded-xl border border-[#dcdff5] bg-[#eef0ff] px-4 outline-none placeholder:text-[#66728a]"
                 />
               </label>
-              <Etiqueta texto="Empresa cliente" obligatorio>
-                <Selector valor={datos.empresa} onChange={cambiar("empresa")}>
-                  {empresas.map((e) => (
-                    <option key={e.slug} value={e.slug}>
-                      {e.marca}
+              <Etiqueta texto="Empresa cliente" obligatorio id="campo-empresa" error={errores.empresa}>
+                <Selector
+                  valor={datos.empresa}
+                  onChange={cambiar("empresa")}
+                  invalido={Boolean(errores.empresa)}
+                >
+                  <option value="">Selecciona una empresa</option>
+
+                  {empresas.map((empresa) => (
+                    <option key={empresa.slug} value={empresa.slug}>
+                      {empresa.marca}
                     </option>
                   ))}
                 </Selector>
               </Etiqueta>
-              <Etiqueta texto="Nombre de campaña" obligatorio>
+              <Etiqueta texto="Nombre de campaña" obligatorio id="campo-nombre" error={errores.nombre}>
                 <input
-                  required
                   value={datos.nombre}
                   onChange={(e) => cambiar("nombre")(e.target.value)}
                   placeholder="Ej. Portabilidad"
-                  className={`${estiloCampo} h-12`}
+                  className={`${estiloCampo} h-12 ${
+                    errores.nombre ? estiloCampoInvalido : ""
+                  }`}
+                  aria-invalid={Boolean(errores.nombre)}
                 />
               </Etiqueta>
-              <Etiqueta texto="Área / servicio" obligatorio>
+              <Etiqueta texto="Área / servicio" obligatorio id="campo-area" error={errores.area}>
                 <input
-                  required
                   value={datos.area}
                   onChange={(e) => cambiar("area")(e.target.value)}
                   placeholder="Ej. Atención al cliente"
-                  className={`${estiloCampo} h-12`}
+                  className={`${estiloCampo} h-12 ${
+                    errores.area ? estiloCampoInvalido : ""
+                  }`}
+                  aria-invalid={Boolean(errores.area)}
                 />
               </Etiqueta>
             </div>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
-              <Etiqueta texto="Contacto del cliente" obligatorio>
-                <Selector valor={datos.contacto} onChange={cambiar("contacto")}>
+              <Etiqueta texto="Contacto del cliente" obligatorio id="campo-contacto" error={errores.contacto}>
+                <Selector
+                  valor={datos.contacto}
+                  onChange={cambiar("contacto")}
+                  invalido={Boolean(errores.contacto)}
+                >
                   <option value="">Selecciona un contacto</option>
+
                   {contactos.map((contacto) => (
                     <option key={contacto}>{contacto}</option>
                   ))}
                 </Selector>
               </Etiqueta>
-              <Etiqueta texto="Estado" obligatorio>
-                <Selector valor={datos.estado} onChange={cambiar("estado")}>
+              <Etiqueta texto="Estado" obligatorio id="campo-estado" error={errores.estado}>
+                <Selector
+                  valor={datos.estado}
+                  onChange={cambiar("estado")}
+                  invalido={Boolean(errores.estado)}
+                >
                   {estados.map((estado) => (
                     <option key={estado}>{estado}</option>
                   ))}
@@ -153,7 +273,7 @@ export default function FormularioCampana({ empresaInicial }: { empresaInicial: 
             </div>
           </Seccion>
 
-          <Seccion numero={2} {...secciones[1]} completa={completas[1]} onFocus={() => setPaso(2)}>
+          <Seccion numero={2} {...secciones[1]} completa={completas[1]} conErrores={erroresSeccion[1]} onFocus={() => setPaso(2)}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="min-w-0 flex-1 basis-[320px] text-sm text-[#2c3c8f]">
                 Adjunta los documentos relacionados con la campaña (contratos,
@@ -234,7 +354,7 @@ export default function FormularioCampana({ empresaInicial }: { empresaInicial: 
             </div>
           </Seccion>
 
-          <Seccion numero={3} {...secciones[2]} completa={completas[2]} onFocus={() => setPaso(3)}>
+          <Seccion numero={3} {...secciones[2]} completa={completas[2]} conErrores={erroresSeccion[2]} onFocus={() => setPaso(3)}>
             <Etiqueta texto="Observaciones generales">
               <textarea
                 rows={3}
@@ -247,10 +367,6 @@ export default function FormularioCampana({ empresaInicial }: { empresaInicial: 
           </Seccion>
 
           <div className="flex flex-wrap items-center justify-end gap-4">
-            <p role="status" className="mr-auto text-sm font-medium text-[#a35200]">
-              {revisado &&
-                "Los datos están completos, pero aún no se guardan: falta conectar la API."}
-            </p>
             <Link
               href={`/campanas/${empresaInicial}`}
               className="flex h-12 items-center rounded-xl border border-[#d5d8fa] bg-white px-7 font-bold text-[#14274a] transition-colors hover:bg-[#f3f4ff]"

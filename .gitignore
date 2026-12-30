@@ -13,4 +13,4 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
-apps/web.zip
+*.zip
