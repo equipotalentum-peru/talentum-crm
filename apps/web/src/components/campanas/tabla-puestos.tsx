@@ -4,13 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  EllipsisVertical,
   Eye,
   Layers,
   PencilLine,
   Plus,
+  Power,
+  Trash2,
 } from "lucide-react";
+import MenuAcciones from "@/components/admin/menu-acciones";
 import { normalizar, type Puesto } from "./datos";
+import { ModalEliminar } from "./modal";
+import ResumenPuesto from "./resumen-puesto";
 import { Buscador, EstadoBadge, Filtro, Paginacion } from "./ui";
 
 const POR_PAGINA = 10;
@@ -29,12 +33,22 @@ const columnas = [
 const estiloAccion =
   "flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#4a35e8] transition-colors hover:bg-[#ebecff]";
 
-export default function TablaPuestos({ puestos }: { puestos: Puesto[] }) {
+export default function TablaPuestos({
+  puestos,
+  onAlternar,
+  onEliminar,
+}: {
+  puestos: Puesto[];
+  onAlternar: (id: string) => void;
+  onEliminar: (id: string) => void;
+}) {
   const ruta = usePathname();
   const [busqueda, setBusqueda] = useState("");
   const [area, setArea] = useState("");
   const [estado, setEstado] = useState("");
   const [pagina, setPagina] = useState(1);
+  const [enResumen, setEnResumen] = useState<Puesto | null>(null);
+  const [porEliminar, setPorEliminar] = useState<Puesto | null>(null);
 
   const texto = normalizar(busqueda.trim());
   const filtrados = puestos.filter(
@@ -45,7 +59,9 @@ export default function TablaPuestos({ puestos }: { puestos: Puesto[] }) {
   );
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
-  const inicio = (pagina - 1) * POR_PAGINA;
+  // Si se eliminan filas, la página actual podría dejar de existir
+  const actual = Math.min(pagina, totalPaginas);
+  const inicio = (actual - 1) * POR_PAGINA;
   const visibles = filtrados.slice(inicio, inicio + POR_PAGINA);
 
   // Al cambiar un filtro se vuelve a la primera página
@@ -115,8 +131,12 @@ export default function TablaPuestos({ puestos }: { puestos: Puesto[] }) {
                 </td>
                 <td>
                   <div className="flex items-center gap-1">
-                    {/* TODO: conectar ver y más opciones */}
-                    <button type="button" aria-label={`Ver ${puesto.nombre}`} className={estiloAccion}>
+                    <button
+                      type="button"
+                      aria-label={`Ver ${puesto.nombre}`}
+                      onClick={() => setEnResumen(puesto)}
+                      className={estiloAccion}
+                    >
                       <Eye size={20} strokeWidth={1.75} />
                     </button>
                     <Link
@@ -126,9 +146,22 @@ export default function TablaPuestos({ puestos }: { puestos: Puesto[] }) {
                     >
                       <PencilLine size={20} strokeWidth={1.75} />
                     </Link>
-                    <button type="button" aria-label={`Más opciones de ${puesto.nombre}`} className={estiloAccion}>
-                      <EllipsisVertical size={20} strokeWidth={1.75} />
-                    </button>
+                    <MenuAcciones
+                      etiqueta={`Más opciones de ${puesto.nombre}`}
+                      acciones={[
+                        {
+                          texto: puesto.estado === "Activo" ? "Desactivar puesto" : "Activar puesto",
+                          Icono: Power,
+                          onSelect: () => onAlternar(puesto.id),
+                        },
+                        {
+                          texto: "Eliminar puesto",
+                          Icono: Trash2,
+                          onSelect: () => setPorEliminar(puesto),
+                          peligro: true,
+                        },
+                      ]}
+                    />
                   </div>
                 </td>
               </tr>
@@ -151,9 +184,27 @@ export default function TablaPuestos({ puestos }: { puestos: Puesto[] }) {
             : "Mostrando 0 puestos"}
         </p>
 
-        <Paginacion pagina={pagina} total={totalPaginas} onChange={setPagina} />
+        <Paginacion pagina={actual} total={totalPaginas} onChange={setPagina} />
       </div>
+
+      {enResumen && (
+        <ResumenPuesto
+          puesto={enResumen}
+          rutaEditar={`${ruta}/puestos/${enResumen.id}`}
+          onCerrar={() => setEnResumen(null)}
+        />
+      )}
+      {porEliminar && (
+        <ModalEliminar
+          tipo="puesto"
+          nombre={porEliminar.nombre}
+          onCerrar={() => setPorEliminar(null)}
+          onEliminar={() => onEliminar(porEliminar.id)}
+        />
+      )}
     </section>
   );
 }
+
+
 

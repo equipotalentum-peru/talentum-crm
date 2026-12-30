@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import {
   esPermitido,
@@ -9,6 +9,7 @@ import {
   tiposDocumento,
 } from "./archivos";
 import { Selector } from "./formulario-ui";
+import Modal, { botonSecundario } from "./modal";
 
 export default function ModalDocumento({
   onCerrar,
@@ -17,17 +18,10 @@ export default function ModalDocumento({
   onCerrar: () => void;
   onSubir: (archivo: File, tipo: string) => void;
 }) {
-  const dialogo = useRef<HTMLDialogElement>(null);
   const [tipo, setTipo] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [arrastrando, setArrastrando] = useState(false);
-
-  useEffect(() => {
-    const elemento = dialogo.current;
-    elemento?.showModal();
-    return () => elemento?.close();
-  }, []);
 
   const elegir = (nuevo?: File) => {
     if (!nuevo) return;
@@ -40,16 +34,10 @@ export default function ModalDocumento({
   };
 
   return (
-    <dialog
-      ref={dialogo}
-      aria-labelledby="titulo-modal-documento"
-      onCancel={(e) => {
-        // El selector de archivos también emite "cancel" al cerrarse
-        if (e.target !== dialogo.current) return;
-        e.preventDefault();
-        onCerrar();
-      }}
-      className="m-auto w-[calc(100%-2rem)] max-w-[620px] rounded-2xl bg-white text-[#14274a] shadow-2xl backdrop:bg-[#0b1220]/45"
+    <Modal
+      titulo="Subir documento"
+      descripcion="Adjunta un documento comercial a la empresa."
+      onCerrar={onCerrar}
     >
       <form
         onSubmit={(e) => {
@@ -62,25 +50,6 @@ export default function ModalDocumento({
           onCerrar();
         }}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-[#e6e9f0] px-6 py-5">
-          <div>
-            <h2 id="titulo-modal-documento" className="text-2xl leading-tight">
-              Subir documento
-            </h2>
-            <p className="mt-1 text-sm text-[#66728a]">
-              Adjunta un documento comercial a la empresa.
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Cerrar"
-            onClick={onCerrar}
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#f1f3f9] text-[#4b5876] transition-colors hover:bg-[#e2e6f2]"
-          >
-            <X size={20} />
-          </button>
-        </header>
-
         <div className="px-6 py-5">
           <label className="block">
             <span className="mb-2 block text-sm font-bold">Tipo de documento *</span>
@@ -159,7 +128,7 @@ export default function ModalDocumento({
           <button
             type="button"
             onClick={onCerrar}
-            className="h-11 cursor-pointer rounded-lg border border-[#cfd5e6] bg-white px-5 transition-colors hover:bg-[#f3f4ff]"
+            className={botonSecundario}
           >
             <b>Cancelar</b>
           </button>
@@ -171,6 +140,6 @@ export default function ModalDocumento({
           </button>
         </footer>
       </form>
-    </dialog>
+    </Modal>
   );
 }

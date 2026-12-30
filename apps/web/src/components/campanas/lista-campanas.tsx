@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Building2, ChevronRight, Megaphone, Plus } from "lucide-react";
 import { normalizar, type Empresa } from "./datos";
+import { useCampanas } from "./eliminadas";
 import { Buscador, EstadoBadge, Filtro } from "./ui";
 
 export default function ListaCampanas({ empresa }: { empresa: Empresa }) {
@@ -11,7 +12,7 @@ export default function ListaCampanas({ empresa }: { empresa: Empresa }) {
   const [estado, setEstado] = useState("");
   const [tipo, setTipo] = useState("");
 
-  const { campanas } = empresa;
+  const campanas = useCampanas(empresa);
   const estados = [...new Set(campanas.map((c) => c.estado))];
   const tipos = [...new Set(campanas.flatMap((c) => c.puestos.map((p) => p.tipo)))];
 
@@ -88,3 +89,4 @@ export default function ListaCampanas({ empresa }: { empresa: Empresa }) {
     </section>
   );
 }
+

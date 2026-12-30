@@ -3,13 +3,15 @@
 import { useState } from "react";
 import {
   Download,
-  EllipsisVertical,
   Eye,
   FileText,
   Plus,
+  Trash2,
 } from "lucide-react";
+import MenuAcciones from "@/components/admin/menu-acciones";
 import { abrirArchivo, type DocumentoAdjunto } from "./archivos";
 import { normalizar } from "./datos";
+import { ModalEliminar } from "./modal";
 import ModalDocumento from "./modal-documento";
 import { Buscador, EstadoBadge, Filtro, Paginacion } from "./ui";
 
@@ -45,15 +47,18 @@ export function IconoArchivo({ nombre }: { nombre: string }) {
 export default function TablaDocumentos({
   documentos,
   onSubir,
+  onEliminar,
 }: {
   documentos: DocumentoAdjunto[];
   onSubir: (archivo: File, tipo: string) => void;
+  onEliminar: (id: string) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const [tipo, setTipo] = useState("");
   const [estado, setEstado] = useState("");
   const [pagina, setPagina] = useState(1);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [porEliminar, setPorEliminar] = useState<DocumentoAdjunto | null>(null);
 
   const texto = normalizar(busqueda.trim());
   const filtrados = documentos.filter(
@@ -64,7 +69,9 @@ export default function TablaDocumentos({
   );
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
-  const inicio = (pagina - 1) * POR_PAGINA;
+  // Si se eliminan filas, la página actual podría dejar de existir
+  const actual = Math.min(pagina, totalPaginas);
+  const inicio = (actual - 1) * POR_PAGINA;
   const visibles = filtrados.slice(inicio, inicio + POR_PAGINA);
 
   // Al cambiar un filtro se vuelve a la primera página
@@ -164,13 +171,17 @@ export default function TablaDocumentos({
                     >
                       <Download size={20} strokeWidth={1.75} />
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`Más opciones de ${documento.nombre}`}
-                      className={estiloAccion}
-                    >
-                      <EllipsisVertical size={20} strokeWidth={1.75} />
-                    </button>
+                    <MenuAcciones
+                      etiqueta={`Más opciones de ${documento.nombre}`}
+                      acciones={[
+                        {
+                          texto: "Eliminar documento",
+                          Icono: Trash2,
+                          onSelect: () => setPorEliminar(documento),
+                          peligro: true,
+                        },
+                      ]}
+                    />
                   </div>
                 </td>
               </tr>
@@ -193,11 +204,19 @@ export default function TablaDocumentos({
             : "Mostrando 0 documentos"}
         </p>
 
-        <Paginacion pagina={pagina} total={totalPaginas} onChange={setPagina} />
+        <Paginacion pagina={actual} total={totalPaginas} onChange={setPagina} />
       </div>
 
       {modalAbierto && (
         <ModalDocumento onCerrar={() => setModalAbierto(false)} onSubir={onSubir} />
+      )}
+      {porEliminar && (
+        <ModalEliminar
+          tipo="documento"
+          nombre={porEliminar.nombre}
+          onCerrar={() => setPorEliminar(null)}
+          onEliminar={() => onEliminar(porEliminar.id)}
+        />
       )}
     </section>
   );
