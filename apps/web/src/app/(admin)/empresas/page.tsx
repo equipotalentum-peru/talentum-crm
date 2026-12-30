@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
     Building2,
@@ -374,6 +375,7 @@ function CompanyActionsMenu({ company, onToggleStatus, onDelete, }: { company: C
 }
 
 export default function EmpresasPage() {
+    const router = useRouter();
     const [companies, setCompanies] = useState(initialCompanies);
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState("Todos");
@@ -599,22 +601,39 @@ export default function EmpresasPage() {
                                 <td className="px-3">
                                     <div className="flex items-center justify-center gap-2">
 
-                                        {/* Ver empresa: solo visual */}
-                                        <button
-                                            type="button"
-                                            title="Ver empresa"
-                                            aria-label="Ver empresa"
-                                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5946e8] transition hover:bg-[#f0efff]"
+                                        {/* Ver empresa */}
+                                        <button type="button" title="Ver empresa" aria-label="Ver empresa" onClick={() => {
+                                            const params = new URLSearchParams({
+                                                name: company.commercialName,
+                                                legalName: company.legalName,
+                                                ruc: company.ruc,
+                                                sector: company.sector,
+                                                status: company.status,
+                                            });
+
+                                            router.push(`/empresas/${company.id}?${params.toString()}`);
+                                        }}
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5946e8] transition hover:bg-[#f0efff]"
                                         >
-                                        <Eye size={20} strokeWidth={1.8} />
+                                            <Eye size={20} strokeWidth={1.8} />
                                         </button>
 
-                                        {/* Editar empresa: solo visual */}
-                                        <button
-                                            type="button"
-                                            title="Editar empresa"
-                                            aria-label="Editar empresa"
-                                            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5946e8] transition hover:bg-[#f0efff]"
+                                        {/* Editar empresa */}
+                                        <button type="button" title="Editar empresa" aria-label="Editar empresa" onClick={() => {
+                                            const params = new URLSearchParams({
+                                                mode: "edit",
+                                                id: String(company.id),
+                                                commercialName: company.commercialName,
+                                                legalName: company.legalName,
+                                                ruc: company.ruc,
+                                                sector: company.sector,
+                                                status: company.status,
+                                                representative: company.contact,
+                                            });
+
+                                            router.push(`/empresas/nueva?${params.toString()}`);
+                                        }}
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg text-[#5946e8] transition hover:bg-[#f0efff]"
                                         >
                                         <Pencil size={20} strokeWidth={1.8} />
                                         </button>
