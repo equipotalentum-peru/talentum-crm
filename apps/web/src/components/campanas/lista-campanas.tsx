@@ -13,14 +13,14 @@ export default function ListaCampanas({ empresa }: { empresa: Empresa }) {
 
   const { campanas } = empresa;
   const estados = [...new Set(campanas.map((c) => c.estado))];
-  const tipos = [...new Set(campanas.map((c) => c.tipoPuesto))];
+  const tipos = [...new Set(campanas.flatMap((c) => c.puestos.map((p) => p.tipo)))];
 
   const texto = normalizar(busqueda.trim());
   const visibles = campanas.filter(
     (c) =>
       normalizar(c.nombre).includes(texto) &&
       (!estado || c.estado === estado) &&
-      (!tipo || c.tipoPuesto === tipo),
+      (!tipo || c.puestos.some((p) => p.tipo === tipo)),
   );
 
   return (
@@ -35,14 +35,13 @@ export default function ListaCampanas({ empresa }: { empresa: Empresa }) {
           </h2>
         </div>
 
-        {/* TODO: abrir el formulario de nueva campaña */}
-        <button
-          type="button"
-          className="flex h-13 cursor-pointer items-center gap-3 rounded-xl bg-gradient-to-r from-[#5a35ee] to-[#4326e0] px-5 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
+        <Link
+          href={`/campanas/${empresa.slug}/nueva`}
+          className="flex h-13 items-center gap-3 rounded-xl bg-gradient-to-r from-[#5a35ee] to-[#4326e0] px-5 text-[15px] font-bold text-white transition-opacity hover:opacity-90"
         >
           <Plus size={22} aria-hidden />
           Nueva campaña
-        </button>
+        </Link>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
