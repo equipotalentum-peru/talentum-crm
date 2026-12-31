@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { empresas } from "@/components/campanas/datos";
 import ListaCampanas from "@/components/campanas/lista-campanas";
-import { Encabezado, EstadoBadge, LogoEmpresa, Migas } from "@/components/campanas/ui";
+import { Encabezado, Migas } from "@/components/campanas/ui";
+import FichaEmpresa from "@/components/shared/ficha-empresa";
 
 type Props = { params: Promise<{ empresa: string }> };
 
@@ -29,23 +30,7 @@ async function Contenido({ params }: Props) {
         actual={empresa.marca}
       />
 
-      <section className="flex flex-wrap items-center gap-y-4 rounded-2xl bg-white px-5 py-6 shadow-[0_4px_30px_rgba(69,69,245,0.07)] lg:px-7">
-        <div className="w-[200px] pr-6">
-          <LogoEmpresa empresa={empresa} />
-        </div>
-        <div className="border-[#e2e5f3] sm:border-l sm:pl-8">
-          <h2 className="text-xl font-bold text-[#14274a]">
-            {empresa.razonSocial}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-[#14274a]">
-            <span>RUC: {empresa.ruc ?? "Por registrar"}</span>
-            <span className="border-l border-[#c5c9f5] pl-4">
-              Sector: {empresa.sector}
-            </span>
-            <EstadoBadge estado={empresa.estado} />
-          </div>
-        </div>
-      </section>
+      <FichaEmpresa empresa={empresa} />
 
       <ListaCampanas empresa={empresa} />
     </>

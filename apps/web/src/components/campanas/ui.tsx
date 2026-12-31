@@ -1,19 +1,21 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, House, Megaphone, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, House, Megaphone, Search, type LucideIcon } from "lucide-react";
 import type { Empresa, Estado, EstadoDocumento, EstadoPuesto } from "./datos";
 
 export function Encabezado({
   titulo,
   descripcion,
+  Icono = Megaphone,
 }: {
   titulo: string;
   descripcion: string;
+  Icono?: LucideIcon;
 }) {
   return (
     <header className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-[#e8eaff] pr-5">
       <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#6a35f0] to-[#3f33e0] text-white">
-        <Megaphone size={32} strokeWidth={1.75} aria-hidden />
+        <Icono size={32} strokeWidth={1.75} aria-hidden />
       </span>
       <h1 className="text-[30px] font-bold leading-tight text-[#14274a]">
         {titulo}
@@ -56,13 +58,20 @@ export function Migas({
   );
 }
 
-type CualquierEstado = Estado | EstadoPuesto | EstadoDocumento;
+export type CualquierEstado =
+  | Estado
+  | EstadoPuesto
+  | EstadoDocumento
+  | "Configurada"
+  | "Pendiente";
 
 const colores: Record<CualquierEstado, { fondo: string; punto: string }> = {
   Activa: { fondo: "bg-[#d9f5e1] text-[#0f7a35]", punto: "bg-[#12a046]" },
   "En preparación": { fondo: "bg-[#ffe7bd] text-[#a35200]", punto: "bg-[#f58a07]" },
   Activo: { fondo: "bg-[#d9f5e1] text-[#0f7a35]", punto: "bg-[#12a046]" },
   Vigente: { fondo: "bg-[#d9f5e1] text-[#0f7a35]", punto: "bg-[#12a046]" },
+  Configurada: { fondo: "bg-[#d9f5e1] text-[#0f7a35]", punto: "bg-[#12a046]" },
+  Pendiente: { fondo: "bg-[#ffe7bd] text-[#a35200]", punto: "bg-[#f58a07]" },
   Vencido: { fondo: "bg-[#fde0e0] text-[#a51d1d]", punto: "bg-[#dc3535]" },
   Inactivo: { fondo: "bg-[#dfe4f5] text-[#34456f]", punto: "bg-[#5f75b5]" },
   Pausada: { fondo: "bg-[#dfe4f5] text-[#34456f]", punto: "bg-[#5f75b5]" },
