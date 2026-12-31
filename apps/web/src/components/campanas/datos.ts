@@ -136,6 +136,7 @@ export const empresas: Empresa[] = [
   { slug: "claro", marca: "Claro", color: "#d71920", logo: "/empresas/claro.webp", razonSocial: "Claro Perú S.A.C.", estado: "Activa", sector: "Telecomunicaciones", campanas: ejemplo("Claro", 2, "Activa") },
   { slug: "atento", marca: "Atento", color: "#0b4f9e", razonSocial: "Atento Perú S.A.C.", estado: "Activa", sector: "BPO", campanas: ejemplo("Atento", 3, "Activa") },
   { slug: "entel", marca: "Entel", color: "#0a6fc2", logo: "/empresas/entel.webp", razonSocial: "Entel Perú S.A.", estado: "En preparación", sector: "Telecomunicaciones", campanas: ejemplo("Entel", 2, "En preparación") },
+  { slug: "ransa", marca: "RANSA", color: "#0a9b6a", razonSocial: "RANSA Comercial S.A.", ruc: "20100123456", estado: "Activa", sector: "Logística", campanas: ejemplo("Ransa", 1, "Activa") },
 ];
 
 // Permite buscar sin importar tildes ni mayúsculas
